@@ -32,21 +32,12 @@
 (def user-update-defaults-key :user-update-defaults)
 
 (def user-disable-properties-key :user-disable-properties)
+;; On disable we only turn the account off and clear the email. We deliberately
+;; keep firstname/lastname (and other fields): leihs renders contract names live
+;; from the user record, so nulling the name would blank the names on a departed
+;; user's existing contracts. Customers can still override this per deployment.
 (def user-disable-properties {:account_enabled false
-                              :address nil
-                              :badge_id nil
-                              :city nil
-                              :country nil
-                              :email nil
-                              :extended_info nil
-                              :firstname nil
-                              :img_digest nil
-                              :lastname nil
-                              :login nil
-                              :phone nil
-                              :secondary_email nil
-                              :url nil
-                              :zip nil})
+                              :email nil})
 
 (def group-filter-blacklist-regexes-key :group-filter-blacklist-regexes)
 (def group-filter-blacklist-regexes-default [])
