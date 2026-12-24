@@ -163,7 +163,7 @@ curl -i "https://graph.microsoft.com/v1.0/users?$filter=mail eq '$EMAIL'" \
 
 curl -i 'https://graph.microsoft.com/v1.0/users?$filter=mail eq ‘john@contoso.com’' -H "Authorization: Bearer ${TOKEN}"
 
-curl -i "https://graph.microsoft.com/v1.0/users?$count=true\&\$filter=endsWith(mail,'dieter.wiesflecker@phzh.ch')\&\$select=id,displayName,mail" -H "Authorization: Bearer ${TOKEN}"
+curl -i "https://graph.microsoft.com/v1.0/users?$count=true\&\$filter=endsWith(mail,'someone@example.org')\&\$select=id,displayName,mail" -H "Authorization: Bearer ${TOKEN}"
 
 export GROUP_ID='...'
 
