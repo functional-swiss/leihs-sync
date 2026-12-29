@@ -16,6 +16,11 @@
 
 (def MAX_RETRIES 3)
 
+;; Graph sometimes rejects the token of the next page of a list; then the list
+;; is read again from its first page.
+(def MAX_LIST_RESTARTS 3)
+(def LIST_RESTART_DELAY_MS 5000)
+
 ;;; options ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (def prefix-key ms-auth/prefix-key)
@@ -182,7 +187,13 @@
       (base-request config)
       :body :value))
 
-(defn seq-request [config params]
+(defn invalid-page-token? [ex]
+  (let [{:keys [status body]} (ex-data ex)]
+    (and (= status 400)
+         (string? body)
+         (string/includes? body "page token is not valid"))))
+
+(defn read-all-pages [config params]
   (loop [url (:url params)
          value []]
     (let [res (base-request (assoc params :url url) config)
@@ -190,6 +201,21 @@
       (if-let [next-url (get-in res [:body (keyword "@odata.nextLink")])]
         (recur next-url value)
         value))))
+
+(defn seq-request [config params]
+  (loop [restarts 0]
+    (let [res (try (read-all-pages config params)
+                   (catch clojure.lang.ExceptionInfo ex
+                     (if (and (invalid-page-token? ex)
+                              (< restarts MAX_LIST_RESTARTS))
+                       ::restart
+                       (throw ex))))]
+      (if (= res ::restart)
+        (do (warn "Page token not valid, reading the list again from the first page,"
+                  "restart" (inc restarts) "of" MAX_LIST_RESTARTS)
+            (Thread/sleep LIST_RESTART_DELAY_MS)
+            (recur (inc restarts)))
+        res))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
